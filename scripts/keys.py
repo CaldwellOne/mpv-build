@@ -226,7 +226,7 @@ CHECKSUM_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 # Where this repository's GitHub releases serve their assets: every group's
 # legacy `binaries-<group>` base and every per-run release live under it.
-REPOSITORY_URL = "https://github.com/edde746/mpv-build"
+REPOSITORY_URL = "https://github.com/CaldwellOne/mpv-build"
 DOWNLOAD_BASE = f"{REPOSITORY_URL}/releases/download"
 # A publish run's own release: `binaries-` and the first 12 hex characters of
 # the commit it built. The legacy group releases never match.

@@ -65,37 +65,37 @@
           "frameworks": {
             "Libavcodec": {
               "asset": "Libavcodec-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "d0c79b9ed3fa1b5925a3058043aed11d08cf2b2bba4200d08ec740f19a9aebe7"
             },
             "Libavdevice": {
               "asset": "Libavdevice-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "c2d09590eb0fd3275713bee26e4e1dae3a5e2be664a242278e467c1594e8bb68"
             },
             "Libavfilter": {
               "asset": "Libavfilter-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "e7a1b9ebbccf3f1fcbe90444f9adb42e6454aab410ed4c2956981a9b66a8254e"
             },
             "Libavformat": {
               "asset": "Libavformat-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "4754fed69276e0010ccdd6b0a7d3af8d6506c6654446f7ee2830b33a54a24898"
             },
             "Libavutil": {
               "asset": "Libavutil-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "14fe8e2c303c32d30ff69dd5cca79d1574b02766f729de9ff3ff6228282e3e8a"
             },
             "Libswresample": {
               "asset": "Libswresample-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "1ab4e79a1c489f50787cb7af297943db7d78b4f4f81e136f8c0f1565e44cff17"
             },
             "Libswscale": {
               "asset": "Libswscale-942b8b6499ce.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "86339b4fa28ae918ae528268f546c7a64d1f2fb11be30d6884c3e64b2cf1048e"
             }
           },
@@ -103,27 +103,27 @@
           "prebuilt": {
             "ios": {
               "asset": "FFmpeg-all-942b8b6499ce-ios.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "isimulator": {
               "asset": "FFmpeg-all-942b8b6499ce-isimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "maccatalyst": {
               "asset": "FFmpeg-all-942b8b6499ce-maccatalyst.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "macos": {
               "asset": "FFmpeg-all-942b8b6499ce-macos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvos": {
               "asset": "FFmpeg-all-942b8b6499ce-tvos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvsimulator": {
               "asset": "FFmpeg-all-942b8b6499ce-tvsimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             }
           }
         },
@@ -131,7 +131,7 @@
           "frameworks": {
             "Libass": {
               "asset": "Libass-b694b530893e.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "b3573eaf3e3c4c979d57cd0da79e3fd0ef18cce32eeffab0748b4993d0c88b71"
             }
           },
@@ -139,27 +139,27 @@
           "prebuilt": {
             "ios": {
               "asset": "libass-all-b694b530893e-ios.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "isimulator": {
               "asset": "libass-all-b694b530893e-isimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "maccatalyst": {
               "asset": "libass-all-b694b530893e-maccatalyst.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "macos": {
               "asset": "libass-all-b694b530893e-macos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvos": {
               "asset": "libass-all-b694b530893e-tvos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvsimulator": {
               "asset": "libass-all-b694b530893e-tvsimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             }
           }
         },
@@ -167,7 +167,7 @@
           "frameworks": {
             "Libmpv": {
               "asset": "Libmpv-affa6df17b18.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "a041af8005b4d557d5206f17e0a83db49e2661b46dbdb490190ce9e7db894451"
             }
           },
@@ -175,27 +175,27 @@
           "prebuilt": {
             "ios": {
               "asset": "libmpv-all-affa6df17b18-ios.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "isimulator": {
               "asset": "libmpv-all-affa6df17b18-isimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "maccatalyst": {
               "asset": "libmpv-all-affa6df17b18-maccatalyst.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "macos": {
               "asset": "libmpv-all-affa6df17b18-macos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvos": {
               "asset": "libmpv-all-affa6df17b18-tvos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvsimulator": {
               "asset": "libmpv-all-affa6df17b18-tvsimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             }
           }
         },
@@ -203,12 +203,12 @@
           "frameworks": {
             "Libcrypto": {
               "asset": "Libcrypto-5f80f64dd74d.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "b1147e8ef1ce59b1cc2ff1096cec9228d74f26dc7b32d99f09e0444fd801211c"
             },
             "Libssl": {
               "asset": "Libssl-5f80f64dd74d.xcframework.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0",
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0",
               "checksum": "a99b6c21e941b960e3de4008ed105319257634060996f362779ad7ecec5b0a72"
             }
           },
@@ -216,27 +216,27 @@
           "prebuilt": {
             "ios": {
               "asset": "openssl-all-5f80f64dd74d-ios.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "isimulator": {
               "asset": "openssl-all-5f80f64dd74d-isimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "maccatalyst": {
               "asset": "openssl-all-5f80f64dd74d-maccatalyst.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "macos": {
               "asset": "openssl-all-5f80f64dd74d-macos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvos": {
               "asset": "openssl-all-5f80f64dd74d-tvos.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             },
             "tvsimulator": {
               "asset": "openssl-all-5f80f64dd74d-tvsimulator.zip",
-              "assetBase": "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0"
+              "assetBase": "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0"
             }
           }
         }

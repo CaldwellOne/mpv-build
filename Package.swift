@@ -91,7 +91,7 @@ let package = Package(
 
         .binaryTarget(
             name: "Libass",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libass-b694b530893e.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libass-b694b530893e.xcframework.zip",
             checksum: "b3573eaf3e3c4c979d57cd0da79e3fd0ef18cce32eeffab0748b4993d0c88b71"
         ),
 
@@ -103,12 +103,12 @@ let package = Package(
 
         .binaryTarget(
             name: "Libcrypto",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libcrypto-5f80f64dd74d.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libcrypto-5f80f64dd74d.xcframework.zip",
             checksum: "b1147e8ef1ce59b1cc2ff1096cec9228d74f26dc7b32d99f09e0444fd801211c"
         ),
         .binaryTarget(
             name: "Libssl",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libssl-5f80f64dd74d.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libssl-5f80f64dd74d.xcframework.zip",
             checksum: "a99b6c21e941b960e3de4008ed105319257634060996f362779ad7ecec5b0a72"
         ),
 
@@ -156,37 +156,37 @@ let package = Package(
 
         .binaryTarget(
             name: "Libavcodec",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libavcodec-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libavcodec-942b8b6499ce.xcframework.zip",
             checksum: "d0c79b9ed3fa1b5925a3058043aed11d08cf2b2bba4200d08ec740f19a9aebe7"
         ),
         .binaryTarget(
             name: "Libavdevice",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libavdevice-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libavdevice-942b8b6499ce.xcframework.zip",
             checksum: "c2d09590eb0fd3275713bee26e4e1dae3a5e2be664a242278e467c1594e8bb68"
         ),
         .binaryTarget(
             name: "Libavformat",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libavformat-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libavformat-942b8b6499ce.xcframework.zip",
             checksum: "4754fed69276e0010ccdd6b0a7d3af8d6506c6654446f7ee2830b33a54a24898"
         ),
         .binaryTarget(
             name: "Libavfilter",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libavfilter-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libavfilter-942b8b6499ce.xcframework.zip",
             checksum: "e7a1b9ebbccf3f1fcbe90444f9adb42e6454aab410ed4c2956981a9b66a8254e"
         ),
         .binaryTarget(
             name: "Libavutil",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libavutil-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libavutil-942b8b6499ce.xcframework.zip",
             checksum: "14fe8e2c303c32d30ff69dd5cca79d1574b02766f729de9ff3ff6228282e3e8a"
         ),
         .binaryTarget(
             name: "Libswresample",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libswresample-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libswresample-942b8b6499ce.xcframework.zip",
             checksum: "1ab4e79a1c489f50787cb7af297943db7d78b4f4f81e136f8c0f1565e44cff17"
         ),
         .binaryTarget(
             name: "Libswscale",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libswscale-942b8b6499ce.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libswscale-942b8b6499ce.xcframework.zip",
             checksum: "86339b4fa28ae918ae528268f546c7a64d1f2fb11be30d6884c3e64b2cf1048e"
         ),
 
@@ -204,7 +204,7 @@ let package = Package(
 
         .binaryTarget(
             name: "Libmpv",
-            url: "https://github.com/edde746/mpv-build/releases/download/binaries-55ddb54638d0/Libmpv-affa6df17b18.xcframework.zip",
+            url: "https://github.com/CaldwellOne/mpv-build/releases/download/binaries-55ddb54638d0/Libmpv-affa6df17b18.xcframework.zip",
             checksum: "a041af8005b4d557d5206f17e0a83db49e2661b46dbdb490190ce9e7db894451"
         ),
         //AUTO_GENERATE_TARGETS_END//

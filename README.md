@@ -82,15 +82,6 @@ MediaTek. Nothing on the device reports the lag, so the embedder sets
 `--vo-mediacodec-osd-vsync-delay=1` on those chips; from patch 0145 on, the
 delay no longer makes the video judder on Amlogic.
 
-On Linux, from the commit that pins mpv master (the render API's gpu-next
-backend) on, mpv's own Wayland window (`vo=gpu-next`/`gpu` with their Wayland
-context, not the render API) aborts on KWin 6.4 within a second of opening,
-"Tried to add event to destroyed queue": `get_compositor_preferred_description()`
-in `video/out/wayland_common.c` (new in mpv 0.42) stops waiting for the
-compositor's image description when a read brings only other events, and
-destroys the queue that description's events still go to. Embedders that
-render through the render API (`vo=libmpv`) never open that window.
-
 ## Updating
 
 1. A change lands on `main` (from a pull request; `ci.yml` runs the patch
@@ -182,13 +173,6 @@ patches/<component>/series.common       applied on every platform, first
 patches/<component>/series.<platform>   applied after series.common
 ```
 
-series.common belongs to the component's base pin. A platform whose
-`overrides.<platform>` in versions.json pins a source of its own (another
-commit or sha256) builds its series.<platform> alone. The linux group does so
-for mpv: it pins upstream master at the render API's gpu-next backend (PR
-#18845), and patches/mpv/series.linux carries series.common's patches, ported
-where that tree needs it.
-
 ```bash
 python3 scripts/patches.py check                                 # pools, series and versions.json agree
 python3 scripts/patches.py resolve mpv apple                     # one platform's ordered series
@@ -228,34 +212,24 @@ header says what it covers. "PR" is `ci.yml`, "main" is `publish.yml`.
 | `test_ao_probe_refusal.sh` | the compressed-audio loader refuses reads past the write head | main |
 | `test_ao_spatial.sh`, `test_spatial_*.sh` | spatial audio; see [docs/apple.md](docs/apple.md#its-tests) | PR, main |
 | `test_avf_dovi_profile5_rpu.sh` | which frames vo_avfoundation uploads with their Dolby Vision RPU | main |
-| `test_avf_host_present.sh` | host-mode frame stamps after a seek, when a reset re-seeds the timebase, where in a refresh interval a tvOS stamp sits so the video and OSD layers stay on the same refresh after a seek (patch 0055), and how far a frame after a seek or a resume is moved to reach the layers 3.5 refreshes ahead (patch 0056) | main |
-| `test_avf_media_stamp.sh` | media-time frame stamps after a reset: no frame of the file before shows after the next file's (patch 0050) | main |
-| `test_avf_osd_ahead.sh` | how long flip_page may hold video for its subtitles, including the frames right after a seek or a resume (patch 0056) | main |
-| `test_avf_osd_blend.sh` | the OSD's NEON blends, libass masks and premultiplied BGRA, match their scalar references bit for bit (patch 0043; aarch64 host) | main |
-| `test_avf_osd_color.sh` | an overlay buffer carries the colour of the SDR video under it, and none over HDR or untagged video, whatever a pool buffer held (patch 0052; macOS) | main |
-| `test_avf_osd_damage.sh` | an overlay buffer drawn by tile, whatever it held, ends up exactly as a full clear and blend of the frame (patch 0048) | main |
+| `test_avf_host_present.sh` | host-mode frame stamps after a seek, and when a reset re-seeds the timebase | main |
+| `test_avf_osd_ahead.sh` | how long flip_page may hold video for its subtitles | main |
+| `test_avf_osd_blend.sh` | the OSD's NEON libass blend matches its scalar reference bit for bit (patch 0043; aarch64 host) | main |
+| `test_avf_osd_dirty_set.sh` | each overlay buffer's next clear covers everything last drawn into it (patch 0043) | main |
 | `test_avf_osd_layer_geometry.sh` | the inline OSD layer's placement (macOS) | main |
 | `test_avf_pip_frame_space_osd.sh` | frame-space OSD geometry for PiP | main |
-| `test_avf_queue_lead.sh` | how far ahead vo_avfoundation enqueues frames: on tvOS past where the video and OSD layers disagree on a frame's refresh, unchanged at 50 Hz and up (patch 0054) | main |
 | `test_avf_shader_target.sh` | the size vo_avfoundation renders `--glsl-shaders` at, and the part of the frame that fills it, per display-layer gravity | main |
 | `test_avf_timebase_servo.sh` | the timebase servo and rate decisions | main |
 | `test_audio_passthrough_fallback.sh` | the player's AO failure handling and PCM fallback (patch 0040) | PR |
 | `test_audio_reload_held_frame.sh` | an AO reload with a held frame still opens the next AO (patch 0034) | PR, main |
-| `test_audiotrack_timing.sh` | AudioTrack clock, writes, passthrough, recreate retry, stream silence, pause, the passthrough resume and the core's resume clock (patch 0144), a track whose core has no audio waiting instead of writing nothing (0150), a passthrough head read once per clock sample (0154), the audio priority a passthrough track opens at (0155), a PCM timestamp extrapolated on its own clock (0156), and a PCM timestamp ahead of the head or from before the flush left unused (0157) | PR, main |
+| `test_audiotrack_timing.sh` | AudioTrack clock, writes, passthrough, recreate retry, stream silence, pause, the passthrough resume and the core's resume clock (patch 0144), and a track whose core has no audio waiting instead of writing nothing (0150) | PR, main |
 | `test_audiotrack_truehd.sh [media]` | raw TrueHD reassembly from IEC 61937 MAT bursts (needs host ffmpeg) | PR |
-| `test_ass_pixel_ids.sh` | the ids mp_ass_packer gives libass bitmaps: one id means one unchanged bitmap of a list that stayed held (patch 0234) | PR, main |
-| `test_sd_ass_seen_packets.sh` | a subtitle packet sd_ass decoded before is seen again with or without a file position (HLS), and a different one is new (patch 0242) | PR, main |
-| `test_av_log_routing.sh` | FFmpeg log lines reach the mpv instance that logged them (patch 0209), and one that no instance takes is turned away before the lock (0233) | PR, main |
+| `test_av_log_routing.sh` | FFmpeg log lines reach the mpv instance that logged them (patch 0209) | PR, main |
 | `test_demux_codec_profile.sh` | demuxer-published codec profile matches the decoder's (patch 0204) | PR, main |
-| `test_demux_mkv_defer_tags.sh` | Matroska Tags behind the clusters wait for the Cues on network streams and nowhere else; tags read after opening reach only the file's metadata (patch 0240) | PR, main |
-| `test_demux_raw_input_bytes.sh` | bytes a stream reads during a low level seek show in demuxer-cache-state's `raw-input-bytes` at once, and the total a client samples never goes back or counts a byte twice (patch 0244) | PR, main |
 | `test_demux_refresh.sh` | a refresh seek queues nothing twice and keeps the next subtitle (patch 0208) | PR, main |
-| `test_http_persistent.sh` | HTTP keeps its connection across seeks, byte for byte, against servers that keep alive, close, ignore Range, send chunked bodies, redirect, cut a reply short, stall or go silent, and changes nothing on the wire without the new options (FFmpeg patches 0080, 0081; builds a minimal host FFmpeg) | PR, main |
 | `test_lavc_busy_policy.sh` | decoders that wake the filter themselves are not spun | PR, main |
-| `test_libass_series.sh` | the libass series: change detection, renderer handoff, shape cache, a frame's events however the track changed (event blocks), cache keys whatever their padding holds, layers a clip hides | main |
+| `test_libass_series.sh` | the libass series: change detection, renderer handoff, shape cache | main |
 | `test_libass_rounding.c` | ARMv7 VFP rounding; cross-compile and run on an ARMv7 device (header) | manual |
-| `test_libass_key_padding.c` | the cache key harness of `test_libass_series.sh` on the one ABI that pads those keys; cross-compile and run on an ARMv7 device (header) | manual |
-| libass `checkasm` | the 32-bit ARM NEON kernels against the C ones, byte for byte; libass' own tool, built with the series for `armeabi-v7a`, run on an ARMv7 device | manual |
 | `test_mediacodec_crop.sh` | MediaCodec output crop parsing | PR, main |
 | `test_mediacodec_dv_filter.sh` | the Dolby Vision access-unit filter (patch 0101) | main |
 | `test_mediacodec_eos.sh` | end of stream through the async decoder after a flush | PR, main |
@@ -264,14 +238,14 @@ header says what it covers. "PR" is `ci.yml`, "main" is `publish.yml`.
 | `test_mediacodec_geometry.sh` | vo_mediacodec geometry (patch 0100) | main |
 | `test_mediacodec_input.sh` | an access unit too large for its input buffer is dropped whole | PR, main |
 | `test_mediacodec_letterbox.sh` | the OSD plane's letterbox fill | PR, main |
-| `test_mediacodec_osd.sh` | the shared subtitle render-ahead pipeline (patch 0031), a delayed plane repeating an unchanged frame (0214), and when a static OSD is settled (0153) | main |
+| `test_mediacodec_osd.sh` | the shared subtitle render-ahead pipeline (patch 0031), and a delayed plane repeating an unchanged frame (0214) | main |
 | `test_mediacodec_paused.sh` | a paused decoder is not polled and never holds the decode thread | PR, main |
 | `test_mediacodec_rate.sh` | the `media3_rate` operating-rate option | PR, main |
 | `test_mediacodec_rebind.sh` | OSD surface retirement without rebuilding the decoder; a letterbox-fill change repaints (patch 0143) | PR, main |
 | `test_mediacodec_rendered.sh` | the rendered-frame feedback ring | PR, main |
 | `test_mediacodec_reorder.sh` | presentation-order recovery (patch 0026) | PR, main |
 | `test_mediacodec_shed.sh` | pre-decode frame shedding for H.264, HEVC, VP9 and AV1 | PR, main |
-| `test_mediacodec_timing.sh` | vo_mediacodec cadence, vsync snapping, release timing, present stats, and a settled OSD left without requests (0153) | PR, main |
+| `test_mediacodec_timing.sh` | vo_mediacodec cadence, vsync snapping, release timing, present stats | PR, main |
 | `test_mediacodec_vsync.sh` | the Choreographer vsync sampler against Android 11's behaviour | PR, main |
 | `test_pgs_palette.sh` | PGS palettes start transparent after an epoch boundary | PR, main |
 | `test_player_queue_frames.sh` | frame queueing and durations under vo_mediacodec | PR, main |

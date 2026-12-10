@@ -24,14 +24,7 @@
         "linux",
         "windows"
       ],
-      "overrides": {
-        "linux": {
-          "version": "master-2026-11-22",
-          "ref": "37d7b139af0a00027b46b2435fa7d108014c820f",
-          "commit": "37d7b139af0a00027b46b2435fa7d108014c820f",
-          "provenance": "Upstream master as it stood once PR #18845 (\"libmpv: use the gpu-next renderer by default in the render API\") landed on 2026-11-22; its last commit is this one, resolved 2026-12-09 in a clone of https://github.com/mpv-player/mpv and checked to be on master (`git merge-base --is-ancestor`). No release has the render API's gpu-next backend yet (v0.42.0 predates it by 219 commits), and the libmpv embedders on Linux render through that API, so the linux group alone moves off the shared v0.41.0 pin; it builds the whole series from series.linux (patches/mpv/series.linux says how it relates to series.common). It needs libplacebo >= 7.387.0 and wayland-client >= 1.23 (the libplacebo and wayland pins); its wayland-protocols >= 1.38 is the container's (noble-updates: 1.45). Fetched by commit, since no tag names it."
-        }
-      }
+      "overrides": {}
     },
     "ffmpeg": {
       "kind": "git",
@@ -121,18 +114,6 @@
       "platforms": [
         "linux",
         "windows"
-      ],
-      "overrides": {}
-    },
-    "wayland": {
-      "kind": "git",
-      "version": "1.23.1",
-      "url": "https://gitlab.freedesktop.org/wayland/wayland.git",
-      "ref": "1.23.1",
-      "commit": "a9fec8dd65977c57f4039ced34327204d9b9d779",
-      "provenance": "Upstream freedesktop.org annotated tag object cf2d615d2de6adf8f4d3eafc551238b33c8e59bc (1.23.1) dereferences to this root commit, resolved 2026-12-09 with `git ls-remote https://gitlab.freedesktop.org/wayland/wayland.git 'refs/tags/1.23.1*'`; no submodules. The linux mpv pin needs wayland-client, wayland-cursor and wayland-scanner >= 1.23.0, and the pinned container (noble, noble-updates included) has 1.22. Built into the prefix for mpv's configure and link only: libmpv keeps the host's libwayland-client.so.0 and libwayland-cursor.so.0 at run time (no BIND_NOW, so the one 1.23 function mpv calls, in its own Wayland windows, binds only there) and the tarball ships neither. The oldest release mpv accepts, so libmpv compiles against no libwayland API newer than mpv requires.",
-      "platforms": [
-        "linux"
       ],
       "overrides": {}
     },
@@ -332,18 +313,40 @@
       ]
     },
     "openssl": {
-      "kind": "git",
-      "version": "4.0.4",
-      "url": "https://github.com/openssl/openssl",
-      "ref": "openssl-4.0.4",
-      "commit": "17b1bb350226597ba99c8670164dc63576f0d715",
-      "provenance": "TLS backend of ffmpeg on apple, windows and android, one release on all three; linux's ffmpeg uses GnuTLS. Apple: built here since 4.0.4, replacing mpvkit/openssl-build 3.3.5, whose 3.3 line is past its end of life. Windows: winbuild pins an unreleased master snapshot (d8bf6cdd, 4.1.0-dev); since openssl/openssl 4a08aa1346 added the SLH-DSA TLS 1.3 schemes, its default ClientHello offers 34 signature algorithms, and LibreSSL servers answer more than 32 with a decode_error alert, so playback from them failed (edde746/plezy#2604). 4.0.4 offers 22, as 4.0.3 did (4.0.4 leaves the sigalg table in ssl/t1_lib.c unchanged). Android: replaces mbedTLS 3.6.5 (edde746/plezy#2643). On a 32-bit Fire TV Stick 4K Max core the libavformat HTTPS read path cost 31.8 cycles/byte with mbedTLS, which offers ChaCha20-Poly1305 first and so gets it from servers that honor client order, and 24.5 when AES-256-GCM is forced, since its GCM runs one 16-byte block per call; OpenSSL's Armv8 assembly negotiates AES-256-GCM at 9.2. Official openssl/openssl GitHub annotated tag object 62a68575038f2bbf1483b4f692ba88021a918b87 (openssl-4.0.4, tagged by openssl-machine 2026-12-01) dereferences to this commit; GitHub does not know the signing key, so the tag signature is unverified here. The release tarball openssl-4.0.4.tar.gz linked from openssl-library.org hashes to its published SHA-256 88224ea8adb1e1802465e2c9095decc7ab8b44b55b9bcf734745bfc2acfa4cd2, and every file in it is byte-identical to this commit's tree. Resolved 2026-12-08 from the GitHub git refs API. Its gitlinks are test-only (pyca-cryptography, krb5, gost-engine, wycheproof, tlsfuzzer, python-ecdsa, tlslite-ng, oqs-provider, cloudflare-quiche, pkcs11-provider, fuzz/corpora): the apple driver and android's download.sh clone without submodules, and winbuild with GIT_SUBMODULES \"\". 4.0.4 already carries winbuild's MinGW SIO_UDP_NETRESET workaround; winbuild's openssl-0001 patch still applies cleanly and is redundant.",
+      "kind": "prebuilt",
+      "version": "3.3.5",
+      "url": "https://github.com/mpvkit/openssl-build/releases/download/3.3.5/openssl-all.zip",
+      "provenance": "TODO(provenance): the apple driver has never hash-pinned this -all.zip (only the per-framework xcframework zips carry published checksums); hash the complete audited archive and add sha256 before the next version bump.",
+      "upstream": {
+        "url": "https://github.com/openssl/openssl",
+        "ref": "openssl-3.3.5",
+        "commit": "f10934c46fef092d04788f01fd0a4eafe3ef715f",
+        "version": "3.3.5",
+        "provenance": "mpvkit/openssl-build 3.3.5 (Sources/BuildScripts/XCFrameworkBuild/main.swift) clones this ref; the annotated tag c45e822dbf80cffdee8ac7aaac1797bd8867328d dereferences to this commit, resolved 2026-10-28 with git ls-remote."
+      },
       "platforms": [
         "apple",
         "windows",
         "android"
       ],
-      "overrides": {}
+      "overrides": {
+        "windows": {
+          "kind": "git",
+          "version": "4.0.3",
+          "url": "https://github.com/openssl/openssl",
+          "ref": "openssl-4.0.3",
+          "commit": "af1775b60dfa141a4ad762585052cabeb9f37e9e",
+          "provenance": "TLS backend of the windows ffmpeg. winbuild pins an unreleased master snapshot (d8bf6cdd, 4.1.0-dev); since openssl/openssl 4a08aa1346 added the SLH-DSA TLS 1.3 schemes, its default ClientHello offers 34 signature algorithms, and LibreSSL servers answer more than 32 with a decode_error alert, so playback from them failed (edde746/plezy#2604). 4.0.3 offers 22. Official openssl/openssl GitHub annotated tag object ae89995a4fdd66c460a916dce3950948a0b5a8e6 (openssl-4.0.3, tagged by openssl-machine 2026-09-29) dereferences to this commit; GitHub does not know the signing key, so the tag signature is unverified here. Resolved 2026-10-08 from the GitHub git refs API. Its gitlinks are test-only (pyca-cryptography, krb5, gost-engine, wycheproof, tlsfuzzer, python-ecdsa, tlslite-ng, oqs-provider, cloudflare-quiche, fuzz/corpora) and winbuild clones with GIT_SUBMODULES \"\". 4.0.3 already carries winbuild's MinGW SIO_UDP_NETRESET workaround; winbuild's openssl-0001 patch still applies cleanly and is redundant."
+        },
+        "android": {
+          "kind": "git",
+          "version": "4.0.3",
+          "url": "https://github.com/openssl/openssl",
+          "ref": "openssl-4.0.3",
+          "commit": "af1775b60dfa141a4ad762585052cabeb9f37e9e",
+          "provenance": "TLS backend of the android ffmpeg, replacing mbedTLS 3.6.5 (edde746/plezy#2643). On a 32-bit Fire TV Stick 4K Max core the libavformat HTTPS read path cost 31.8 cycles/byte with mbedTLS, which offers ChaCha20-Poly1305 first and so gets it from servers that honor client order, and 24.5 when AES-256-GCM is forced, since its GCM runs one 16-byte block per call; OpenSSL's Armv8 assembly negotiates AES-256-GCM at 9.2. Same pin and tag verification as overrides.windows; download.sh clones it without submodules, which are test-only."
+        }
+      }
     },
     "libuavs3d": {
       "kind": "prebuilt",
@@ -516,12 +519,12 @@
         },
         "linux": {
           "kind": "git",
-          "version": "7.387.0",
+          "version": "7.360.1",
           "url": "https://code.videolan.org/videolan/libplacebo.git",
           "mirror": "https://github.com/haasn/libplacebo.git",
-          "ref": "v7.387.0",
-          "commit": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65",
-          "provenance": "Official VideoLAN GitLab annotated tag object 451d8ea5661c868562725e6500deda7fdd4e9a1e (v7.387.0, tagged by llyyr) dereferences to this root commit; haasn/libplacebo reports the same tag object and commit (both resolved 2026-12-09 with `git ls-remote`). Against v7.360.1 only the 3rdparty/Vulkan-Headers gitlink moved, which this vulkan-disabled build clones but never compiles. The minimum of the linux mpv pin (upstream ad5877eda). The two fixes the render API's gpu-next backend needs on OpenGL, which no release has yet, are in series.linux. The mirror is consulted only after the primary fails, and the commit pin is verified identically either way."
+          "ref": "v7.360.1",
+          "commit": "cee9b076f2c63104ccfd497fa79c39a867293ec4",
+          "provenance": "Same pin as overrides.android: official VideoLAN GitLab annotated tag object 719cc95244a1f1d648dd72459822e026e6530f22 (v7.360.1, PGP-signed by llyyr) dereferences to this root commit, and haasn/libplacebo reports the same tag object and commit. Gitlinks are identical to v7.360.0's. The mirror is consulted only after the primary fails, and the commit pin is verified identically either way. Brings the OpenGL sync-object leak fix (mpv#12708) to this GL-only build."
         }
       }
     },

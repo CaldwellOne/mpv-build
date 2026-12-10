@@ -5,9 +5,8 @@
 # unwrapping, a stalled raw TrueHD track demoting to decode, the 3 s recreate
 # retry, audio-stream-silence feeding and stand-down, a playing track whose
 # core has no audio waiting (backing off to 50 ms) instead of writing nothing,
-# pause/resume without a flush, with a passthrough resume held until the
-# playhead moves and the core's clock (buffer.c) restarted once it returns,
-# and the audio priority the thread that opens a passthrough track runs at.
+# and pause/resume without a flush, with a passthrough resume held until the
+# playhead moves and the core's clock (buffer.c) restarted once it returns.
 # Pass an already-patched mpv tree for offline use; otherwise fetch and patch
 # the pinned source in a temporary directory. No Android device is needed.
 set -euo pipefail
@@ -34,10 +33,10 @@ E="$root/scripts/extract.py"
 python3 "$E" type "$src" "$workdir/audiotrack_clock.inc" --name priv
 python3 "$E" define "$src" "$workdir/audiotrack_clock.inc" --append \
     --name PLAYHEAD_STEP_MS --name PLAYHEAD_STEP_MIN_NS --name PLAYHEAD_STEP_MAX_LINES \
-    --name KA_HEAD_STILL_NS --name KA_QUEUE_NS --name HEAD_SAMPLE_NS
+    --name KA_HEAD_STILL_NS --name KA_QUEUE_NS
 python3 "$E" symbol "$src" "$workdir/audiotrack_clock.inc" --append \
     --fn AudioTrack_resetPlayheadSmoothing --fn AudioTrack_smoothPlayhead \
-    --fn head_rate --fn head_jump_is_wrap --fn AudioTrack_distrustTimestamp \
+    --fn head_rate --fn head_jump_is_wrap \
     --fn AudioTrack_getPlaybackHeadPosition --fn AudioTrack_observePlayheadStep \
     --fn AudioTrack_getLatency --fn write_pending
 python3 "$E" range "$src" "$workdir/audiotrack_read.inc" \
@@ -61,13 +60,13 @@ python3 "$E" define "$src" "$workdir/audiotrack_write.inc" --append \
     --name THREAD_PRIORITY_AUDIO \
     --name PLAYHEAD_STEP_MS --name PLAYHEAD_STEP_MIN_NS --name PLAYHEAD_STEP_MAX_LINES \
     --name KA_AHEAD_NS --name KA_HEAD_STILL_NS --name KA_POLL_NS --name KA_STALL_LOG_NS \
-    --name KA_IDLE_NS --name KA_QUEUE_NS --name HEAD_SAMPLE_NS
+    --name KA_IDLE_NS --name KA_QUEUE_NS
 # The silent frames and the IEC preamble the stream-silence path writes.
 python3 "$E" region "$src" "$workdir/audiotrack_write.inc" --append --start stream-silence-data
 python3 "$E" symbol "$src" "$workdir/audiotrack_write.inc" --append \
     --fn AudioTrack_resetPlayheadSmoothing --fn AudioTrack_thdReset --fn AudioTrack_resetClock \
     --fn AudioTrack_Recreate --fn AudioTrack_smoothPlayhead \
-    --fn head_rate --fn head_jump_is_wrap --fn AudioTrack_distrustTimestamp \
+    --fn head_rate --fn head_jump_is_wrap \
     --fn AudioTrack_getPlaybackHeadPosition --fn AudioTrack_observePlayheadStep \
     --fn AudioTrack_getLatency \
     --fn thd_raw_failed --fn AudioTrack_thdDemote --fn AudioTrack_thdLoseSync \
@@ -81,8 +80,7 @@ python3 "$E" symbol "$src" "$workdir/audiotrack_write.inc" --append \
     --fn AudioTrack_adoptDtsHdRate --fn write_pending --fn AudioTrack_write \
     --fn AudioTrack_beginRecovery --fn AudioTrack_recreateOrFail \
     --fn AudioTrack_deferredPlay --fn AudioTrack_kaStep --fn ao_thread --fn monitor_thread --fn stop --fn start \
-    --fn AudioTrack_readHead --fn AudioTrack_awaitResumedHead --fn set_pause \
-    --fn AudioTrack_raisePriority --fn AudioTrack_restorePriority
+    --fn AudioTrack_readHead --fn AudioTrack_awaitResumedHead --fn set_pause
 
 # The core's side of a resume: buffer.c's ao_set_paused, whose clock restarts
 # once the driver's set_pause has returned.
@@ -90,10 +88,7 @@ python3 "$E" range "$source_dir/audio/out/buffer.c" "$workdir/buffer_pause.inc" 
     --first "void ao_set_paused(struct ao *ao, bool paused, bool eof)" \
     --last "// Whether audio is playing."
 
-# An out-of-range double-to-integer conversion is undefined: arm64 saturates
-# it, x86-64 happens to wrap it. The sanitizer fails it on every host.
 cc -O2 -std=c11 -Wall -Wextra -Werror -I"$workdir" \
-    -fsanitize=float-cast-overflow -fno-sanitize-recover=float-cast-overflow \
     -o "$workdir/test" "$root/scripts/test_audiotrack_timing.c" -lm
 "$workdir/test"
 

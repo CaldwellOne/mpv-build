@@ -50,32 +50,6 @@ live in different toolchain directories. The SwiftPM wrapper contains Swift
 source for the same reason, so C and Objective-C consumers also get the Swift
 runtime and back-deployment libraries.
 
-## Starting a file quickly on iOS and tvOS
-
-Measured on an iPhone Air, a local file plays 45-55 ms after `loadfile`
-(80 ms for 4K HEVC); `mpv_create` and `mpv_initialize` take under 8 ms
-together. Three things outside libmpv decide whether it stays there:
-
-- **Activate the audio session before `loadfile`**, off the main thread
-  (`AVAudioSession.setCategory`, then `setActive(true)`). An audio output
-  that finds the session inactive activates it itself, on mpv's core thread:
-  42 ms the first time in a process and about 26 ms after the last output
-  deactivated it, during which nothing else of the file starts. The first
-  video frame no longer waits for that (patch 0046), the start of playback
-  does.
-- **Do not hold the main thread.** `vo=avfoundation` reads and changes the
-  display layer on the main thread and waits for it: once when the VO is
-  created (patch 0047; seven times before it) and once for each change of the
-  layer's size, scale or gravity. A main thread that works in pieces with
-  gaps costs nothing; one that is busy for 100 ms delays the first frame by
-  up to that long. Never call libmpv from the main thread in a way that
-  waits for the VO.
-- **Network files pay per connection.** FFmpeg's http protocol opens a new
-  connection for every seek, and a Matroska file muxed by mkvmerge has its
-  Cues and Tags at the end: three connections before the first frame against
-  one for a file with only the Cues there, 220 ms against 90 ms with 50 ms
-  per response. An MP4 with its `moov` at the end pays the same.
-
 ## AVPlayer passthrough output
 
 `ao_avfoundation`'s compressed (AVPlayer) sink needs a host that services the
@@ -136,15 +110,8 @@ includes the silent Atmos clip and its licence notices.
 
 The Rust core is built as a fat-LTO staticlib and prelinked into one object in
 which only `sab_*` and a weak `rust_eh_personality` stay global, so it does not
-collide with libdovi's Rust runtime. The Swift sink is compiled as one
-whole-module object and prelinked the same way, with only its `mp_spatial_*`
-entry points global. Its weak copies of standard library specializations
-(`Clock.sleep`, `Task`'s thunks, collection lookups) are local, so an app's
-link never coalesces them with the app's own copies, which another compiler or
-deployment target lays out differently: an app that kept its own
-`Clock.sleep` with the sink's async function pointer (a smaller context size)
-aborted in `swift_task_dealloc` on its first `Task.sleep(for:)`. The build
-checks both objects' exports for every slice.
+collide with libdovi's Rust runtime. The build checks those exports for every
+slice.
 
 ### Its tests
 

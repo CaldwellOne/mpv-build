@@ -44,14 +44,12 @@ struct object {
     // Simulated HAL counters. head is what getPlaybackHeadPosition reports;
     // head_resets models whether flush() zeroes it (false = the Xiaomi-style
     // HAL that keeps the render position across a flush). ts_fpos/ts_nanos
-    // are what getTimestamp publishes while timestamp_ok. latency_ms is what
-    // getLatency() reports; the fixture's track buffer counts 0 frames of it.
+    // are what getTimestamp publishes while timestamp_ok.
     uint32_t head;
     bool head_resets;
     uint32_t ts_fpos;
     int64_t ts_nanos;
     bool timestamp_ok;
-    int latency_ms;
 };
 typedef struct object *jobject, *jbyteArray, *jshortArray, *jfloatArray;
 struct jni;
@@ -126,44 +124,9 @@ static void mp_mutex_unlock(mp_mutex *m)
 static void mp_cond_signal(mp_cond *c) { assert(!pthread_cond_signal(c)); }
 static void mp_thread_set_name(const char *name) { (void)name; }
 #define mp_strerror(e) strerror(e)
-// Thread niceness, which Linux keeps per thread. nice_now is the calling
-// thread's; nice_who is the thread id the latest change named, 0 for the
-// caller itself. A PCM or carrier track's worker raises itself through here
-// too (ao_thread), so a check reads these only while no fixture is alive.
-#define NICE_TID 4242
-static int nice_now, nice_who, nice_sets;
-static bool nice_refused;
-static int fake_getpriority(int which, id_t who)
-{
-    assert(which == PRIO_PROCESS && !who);
-    assert(!pthread_mutex_lock(&gate));
-    const int nice = nice_now;
-    assert(!pthread_mutex_unlock(&gate));
-    return nice;
-}
-static int fake_setpriority(int which, id_t who, int nice)
-{
-    assert(which == PRIO_PROCESS);
-    assert(!pthread_mutex_lock(&gate));
-    const bool refused = nice_refused;
-    if (!refused) {
-        nice_now = nice;
-        nice_who = (int)who;
-        nice_sets++;
-    }
-    assert(!pthread_mutex_unlock(&gate));
-    if (refused)
-        errno = EACCES;
-    return refused ? -1 : 0;
-}
-#define getpriority fake_getpriority
-#define setpriority fake_setpriority
-#define gettid() NICE_TID
 static int64_t mp_time_ns(void) { return atomic_load(&now_ns); }
 static int64_t mp_raw_time_ns(void) { return mp_time_ns(); }
 static int64_t mp_time_ns_from_raw_time(int64_t ns) { return ns; }
-// Timestamps carry now_ns too: one clock stands for CLOCK_MONOTONIC here.
-static int64_t monotonic_now_ns(void) { return mp_time_ns(); }
 // set_pause reads a resumed passthrough track's head between sleeps
 // (AudioTrack_awaitResumedHead). A sleep advances the fake clock by what it
 // asked for. On sleep number resume_moves_at the device starts rendering
@@ -334,7 +297,7 @@ static jint jni_int(JNIEnv *env, jobject track, int method, ...)
             head_queries++;
             pthread_cond_broadcast(&changed);
         }
-        int head = method == AudioTrack.getPlaybackHeadPosition ? (int)track->head : track->latency_ms;
+        int head = method == AudioTrack.getPlaybackHeadPosition ? track->head : 0;
         mp_mutex_unlock(&gate);
         return head;
     }
@@ -543,7 +506,6 @@ static void setup(struct fixture *f, bool raw, int format, bool direct)
     f->p.raw_passthrough = raw;
     f->p.raw_rate_mult = 1;
     f->p.format = format;
-    f->p.cfg_head_reuse = true; // the AO's default
     f->p.chunksize = sizeof(f->chunk);
     f->p.size = sizeof(f->chunk);
     f->p.chunk = f->chunk;
@@ -2891,10 +2853,9 @@ static void check_pcm_late_write_after_flush(void)
 }
 
 // Same broken HAL through the timestamp source: framePosition survives the
-// flush and keeps advancing. A counter ahead of the head cannot be told from
-// the pipeline in flight, so it is not used: the head and the pipeline
-// AudioTrack.getLatency() reports keep the clock, through the backoff and
-// after it, as Kodi's sink does.
+// flush and keeps advancing. The pending anchor locks it to the head's
+// epoch (ts_offset = fpos - head_played), so the timestamp path engages
+// with the stale bias absorbed instead of being rejected or flapping.
 static void check_pcm_stale_timestamp_after_flush(void)
 {
     struct fixture f;
@@ -2909,7 +2870,6 @@ static void check_pcm_stale_timestamp_after_flush(void)
     tracks[0].timestamp_ok = true;
     tracks[0].ts_fpos = 700; // stale framePosition, still advancing
     tracks[0].ts_nanos = atomic_load(&now_ns);
-    tracks[0].latency_ms = 1;
     mp_mutex_unlock(&gate);
     stop(&f.ao);
 
@@ -2919,22 +2879,24 @@ static void check_pcm_stale_timestamp_after_flush(void)
     response = 0; // a write while the test plays the track must credit nothing
     mp_mutex_unlock(&gate);
 
-    // Both counters advance together. The last step is past the 3 s
-    // backoff, where the counter is checked again and still turned away.
-    const uint32_t pipeline = 48; // getLatency()'s 1 ms at 48 kHz
+    // Both counters advance together; the timestamp anchors to the head's
+    // epoch on the first fetch and is trusted from the second.
     for (int n = 0; n < 4; n++) {
-        atomic_fetch_add(&now_ns, n < 3 ? MP_TIME_MS_TO_NS(60) : MP_TIME_S_TO_NS(3));
+        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(60));
         mp_mutex_lock(&gate);
         tracks[0].head += 1;
         tracks[0].ts_fpos += 1;
         tracks[0].ts_nanos = atomic_load(&now_ns);
         tracks[0].state = AudioTrack.PLAYSTATE_PLAYING;
         mp_mutex_unlock(&gate);
-        expect_delay_played(&f, 4, n + 1 - pipeline);
+        expect_delay_played(&f, 4, n + 1);
     }
+    assert(f.p.timestamp_set);
+    assert(!f.p.ts_reset_pending);
+    assert(f.p.ts_offset == 700); // the stale bias, not the played frames
     park_worker(&f);
     teardown(&f);
-    puts("PASS: a framePosition that survives flush() is not used; the head and the pipeline keep the clock");
+    puts("PASS: a framePosition that survives flush() re-anchors to the head epoch");
 }
 
 static void check_pcm_healthy_counters_after_flush(void)
@@ -2973,103 +2935,10 @@ static void check_pcm_healthy_counters_after_flush(void)
     }
     assert(f.p.timestamp_set); // trusted again by the second fetch
     assert(!f.p.head_offset); // a reset counter anchors at zero
+    assert(f.p.ts_offset <= 4); // anchored against the head, not the fpos
     park_worker(&f);
     teardown(&f);
     puts("PASS: counters that reset on flush() keep exact delays and timestamps");
-}
-
-// A healthy mixed track restarts framePosition with the head on flush(), but
-// getTimestamp reports frames presented where the head counts frames
-// consumed: AudioTrack::getTimestamp withholds the epoch's first timestamp
-// until the head has run a pipeline ahead, then counts from the head's zero.
-// That gap is latency still in flight. Anchoring it to the head reported
-// the pipeline as played for the rest of the epoch, so audio after every
-// seek played late by it (Plezy #3116: fpos=0 head=6144, 128 ms).
-static void check_pcm_timestamp_trailing_head_after_flush(void)
-{
-    struct fixture f;
-    setup(&f, false, 1, true);
-    const uint8_t data[16] = {1, 2, 3, 4, 5, 6, 7, 8};
-    begin_write(&f, data, sizeof(data));
-    finish_write(&f, 8);
-
-    stop(&f.ao); // head_resets: head and ts_fpos return to 0
-    begin_write(&f, data, sizeof(data)); // no timestamp yet: the head anchors
-    finish_write(&f, 8);
-    mp_mutex_lock(&gate);
-    response = 0; // a write while the test plays the track must credit nothing
-    // The mixer has taken 3 of the 4 frames and none is out: the epoch's
-    // first timestamp arrives now, at position 0.
-    tracks[0].head = 3;
-    tracks[0].timestamp_ok = true;
-    tracks[0].ts_fpos = 0;
-    tracks[0].ts_nanos = atomic_load(&now_ns);
-    tracks[0].state = AudioTrack.PLAYSTATE_PLAYING;
-    mp_mutex_unlock(&gate);
-    expect_delay_played(&f, 4, 3); // the head clock until the timestamp moves
-
-    for (uint32_t played = 1; played <= 2; played++) {
-        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(60));
-        mp_mutex_lock(&gate);
-        tracks[0].head = 4;
-        tracks[0].ts_fpos = played;
-        tracks[0].ts_nanos = atomic_load(&now_ns);
-        tracks[0].state = AudioTrack.PLAYSTATE_PLAYING;
-        mp_mutex_unlock(&gate);
-        // Only presented frames count as played; the pipeline is still owed.
-        expect_delay_played(&f, 4, played);
-    }
-    assert(f.p.timestamp_set);
-    park_worker(&f);
-    teardown(&f);
-    puts("PASS: a timestamp trailing the head after flush() keeps the pipeline in the delay");
-}
-
-// A HAL that serves the last epoch's timestamp again after flush(): it was
-// stamped before the flush, so it counts as no fetch at all. Taken for a
-// counter ahead of the head it would hold the epoch's own timestamps off
-// for the 3 s backoff.
-static void check_pcm_pre_flush_timestamp_ignored(void)
-{
-    struct fixture f;
-    setup(&f, false, 1, true);
-    const uint8_t data[16] = {1, 2, 3, 4, 5, 6, 7, 8};
-    begin_write(&f, data, sizeof(data));
-    finish_write(&f, 8);
-
-    mp_mutex_lock(&gate);
-    tracks[0].timestamp_ok = true;
-    tracks[0].ts_nanos = atomic_load(&now_ns); // stamped before the flush
-    tracks[0].latency_ms = 1;
-    mp_mutex_unlock(&gate);
-    atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(10));
-    stop(&f.ao); // head_resets: head and ts_fpos return to 0
-    mp_mutex_lock(&gate);
-    tracks[0].ts_fpos = 700; // and served again after it
-    mp_mutex_unlock(&gate);
-
-    begin_write(&f, data, sizeof(data));
-    finish_write(&f, 8);
-    mp_mutex_lock(&gate);
-    response = 0; // a write while the test plays the track must credit nothing
-    mp_mutex_unlock(&gate);
-
-    const uint32_t pipeline = 48; // getLatency()'s 1 ms at 48 kHz
-    for (uint32_t played = 1; played <= 2; played++) {
-        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(60));
-        mp_mutex_lock(&gate);
-        tracks[0].head = played;
-        tracks[0].ts_fpos = played;
-        tracks[0].ts_nanos = atomic_load(&now_ns);
-        tracks[0].state = AudioTrack.PLAYSTATE_PLAYING;
-        mp_mutex_unlock(&gate);
-        // The epoch's first timestamp is checked against the head, which
-        // keeps the clock with the pipeline estimate; the second is trusted.
-        expect_delay_played(&f, 4, played == 1 ? played - pipeline : played);
-    }
-    park_worker(&f);
-    teardown(&f);
-    puts("PASS: a timestamp from before flush() is no fetch and holds nothing off");
 }
 
 // Passthrough through the smoother: a delayed head reset must reset the
@@ -3128,7 +2997,7 @@ static void stall_polls(struct fixture *f, int polls)
 }
 
 #define STEP_LINE_FORMAT "playhead step: est=%dms head=%dms over %dms; " \
-    "raw=%u written=%u smoothed=%u polls=%u reads=%u limited=%u resets=%u " \
+    "raw=%u written=%u smoothed=%u polls=%u limited=%u resets=%u " \
     "ts=%d fpos=%u nano=%lld tsAgeMs=%d tsAdvancing=%d"
 
 // The passthrough clock's step diagnostic: a HAL head that stops advancing
@@ -3169,19 +3038,18 @@ static void check_iec_playhead_step_line(void)
     stall_polls(&f, 1);
     assert(step_lines == 1);
     int est_ms, head_ms, over_ms, ts_ok, ts_age, ts_adv;
-    unsigned raw, written, smoothed, polls, reads, limited, resets, fpos;
+    unsigned raw, written, smoothed, polls, limited, resets, fpos;
     long long nano;
     assert(sscanf(last_step_line, STEP_LINE_FORMAT, &est_ms, &head_ms, &over_ms,
-                  &raw, &written, &smoothed, &polls, &reads, &limited, &resets, &ts_ok,
-                  &fpos, &nano, &ts_age, &ts_adv) == 15);
+                  &raw, &written, &smoothed, &polls, &limited, &resets, &ts_ok,
+                  &fpos, &nano, &ts_age, &ts_adv) == 14);
     assert(est_ms == -21);        // seven limited polls of 3 ms
     assert(head_ms == -210);      // the raw head stood still for seven polls
     assert(over_ms == 3 * 40 + 7 * 30); // three steady polls, then seven stalled
     assert(raw == 4000 + 1920 * 4);
     assert(written == 50000);
     assert(smoothed == 7680 + 7 * (1440 - 144));
-    // Polls a sample apart each read the head.
-    assert(polls == 10 && reads == 10 && limited == 7 && resets == 0);
+    assert(polls == 10 && limited == 7 && resets == 0);
     assert(ts_ok == 0 && ts_adv == -1 && ts_age == -1);
 
     // The next poll re-anchors; another 21 ms of movement inside the 5 s
@@ -3203,10 +3071,10 @@ static void check_iec_playhead_step_line(void)
     poll_clock(&f);
     assert(step_lines == 2);
     assert(sscanf(last_step_line, STEP_LINE_FORMAT, &est_ms, &head_ms, &over_ms,
-                  &raw, &written, &smoothed, &polls, &reads, &limited, &resets, &ts_ok,
-                  &fpos, &nano, &ts_age, &ts_adv) == 15);
+                  &raw, &written, &smoothed, &polls, &limited, &resets, &ts_ok,
+                  &fpos, &nano, &ts_age, &ts_adv) == 14);
     assert(est_ms == -(7 * 3 + 500) && head_ms == -(7 * 30 + 5000));
-    assert(over_ms == 7 * 30 + 5000 && polls == 8 && reads == 8 && limited == 8 && resets == 0);
+    assert(over_ms == 7 * 30 + 5000 && polls == 8 && limited == 8 && resets == 0);
     assert(ts_ok == 1 && fpos == 123 && ts_adv == -1);
     assert(ts_age == 7 + 8 * 30 + 5000);
     // The probe fed nothing: the clock is still the head, untouched.
@@ -3229,203 +3097,6 @@ static void check_iec_playhead_step_line(void)
     teardown(&f);
     puts("PASS: a stalled passthrough head logs one rate-limited step line with a "
          "getTimestamp probe that feeds nothing");
-}
-
-// 10000 frames written and three 40 ms polls of a head that plays them, so
-// the passthrough smoother has a window to carry.
-static void run_passthrough_clock(struct fixture *f)
-{
-    mp_mutex_lock(&f->p.lock);
-    f->p.written_frames = 10000;
-    mp_mutex_unlock(&f->p.lock);
-    for (int n = 1; n <= 3; n++) {
-        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(40));
-        mp_mutex_lock(&gate);
-        tracks[0].head = 1920 * n;
-        mp_mutex_unlock(&gate);
-        expect_delay_played(f, 10000, 1920 * n);
-    }
-}
-
-static int head_query_count(void)
-{
-    mp_mutex_lock(&gate);
-    const int n = head_queries;
-    mp_mutex_unlock(&gate);
-    return n;
-}
-
-// One clock poll `ms` after the previous one, the device having played up to
-// `head` of the 10000 frames written.
-static void pass_played(struct fixture *f, int ms, uint32_t head)
-{
-    atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(ms));
-    mp_mutex_lock(&gate);
-    tracks[0].head = head;
-    mp_mutex_unlock(&gate);
-    expect_delay_played(f, 10000, head);
-}
-
-// The passthrough clock takes one head sample every 30 ms and runs on the
-// system clock in between, so the worker's passes inside a sample do not ask
-// the track for its head again: on a direct track each query is a call into
-// the audio server. The clock reads the same with the reuse on and off.
-static void check_passthrough_head_is_read_once_per_sample(bool raw)
-{
-    struct fixture f;
-    setup(&f, raw, raw ? 5 : AudioFormat.ENCODING_IEC61937, true);
-    run_passthrough_clock(&f); // its last poll took a sample
-    uint32_t played = 1920 * 3;
-
-    for (int reuse = 1; reuse >= 0; reuse--) {
-        mp_mutex_lock(&f.p.lock);
-        f.p.cfg_head_reuse = reuse;
-        mp_mutex_unlock(&f.p.lock);
-        const int before = head_query_count();
-        // Five passes inside the sample, the device playing on meanwhile.
-        for (int n = 0; n < 5; n++)
-            pass_played(&f, 5, played += 240);
-        assert(head_query_count() - before == (reuse ? 0 : 5));
-        // The sixth comes a sample after the last one taken.
-        pass_played(&f, 5, played += 240);
-        assert(head_query_count() - before == (reuse ? 1 : 6));
-    }
-    teardown(&f);
-}
-
-// With no sample to run on, every pass reads the head, so the pass that first
-// sees the device play is the first one after it did: at the start, and
-// again once a flush has reset the smoothing.
-static void check_passthrough_head_is_read_until_sampled(void)
-{
-    struct fixture f;
-    setup(&f, false, AudioFormat.ENCODING_IEC61937, true);
-    for (int epoch = 0; epoch < 2; epoch++) {
-        mp_mutex_lock(&f.p.lock);
-        f.p.written_frames = 10000;
-        mp_mutex_unlock(&f.p.lock);
-        const int before = head_query_count();
-        for (int n = 0; n < 3; n++)
-            pass_played(&f, 5, 0); // not playing yet
-        assert(head_query_count() - before == 3);
-        // It starts: this pass sees it and takes the first sample...
-        pass_played(&f, 5, 480);
-        assert(head_query_count() - before == 4);
-        // ...which the next pass runs on.
-        pass_played(&f, 5, 720);
-        assert(head_query_count() - before == 4);
-        stop(&f.ao);
-    }
-    teardown(&f);
-    puts("PASS: a passthrough track's head is read once per clock sample, and on "
-         "every pass until there is one");
-}
-
-// A PCM track's clock is the head itself: nothing runs between two reads.
-static void check_pcm_head_is_read_on_every_pass(void)
-{
-    struct fixture f;
-    setup(&f, false, 1, true);
-    mp_mutex_lock(&f.p.lock);
-    f.p.written_frames = 10000;
-    mp_mutex_unlock(&f.p.lock);
-    const int before = head_query_count();
-    for (int n = 1; n <= 5; n++)
-        pass_played(&f, 5, 240 * n);
-    assert(head_query_count() - before == 5);
-    teardown(&f);
-    puts("PASS: a PCM track's head is read on every pass");
-}
-
-// The step diagnostic with a worker that passes twice per sample. A head
-// that stops moves the estimate at the limiter's pace whether the passes in
-// between read it or not, so the line fires on the same pass either way;
-// what it says of the head comes from the reads alone.
-static void check_playhead_step_between_samples(bool reuse)
-{
-    struct fixture f;
-    setup(&f, false, AudioFormat.ENCODING_IEC61937, true);
-    mp_mutex_lock(&f.p.lock);
-    f.p.cfg_head_reuse = reuse;
-    mp_mutex_unlock(&f.p.lock);
-    run_passthrough_clock(&f);
-    mp_mutex_lock(&f.p.lock);
-    f.p.written_frames = 50000; // the clock runs on past the stalled head
-    mp_mutex_unlock(&f.p.lock);
-
-    // The head stands at 5760. The pass 15 ms after the last sample has no
-    // news of it; the next one samples it, and from then on each pass may
-    // fall 1.5 ms (10 %) behind the clock: 19.5 ms after thirteen of them is
-    // not yet a step, 21 ms after the fourteenth is.
-    for (int n = 0; n < 14; n++) {
-        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(15));
-        poll_clock(&f);
-    }
-    assert(step_lines == 0);
-    atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(15));
-    poll_clock(&f);
-    assert(step_lines == 1);
-    int est_ms, head_ms, over_ms, ts_ok, ts_age, ts_adv;
-    unsigned raw, written, smoothed, polls, reads, limited, resets, fpos;
-    long long nano;
-    assert(sscanf(last_step_line, STEP_LINE_FORMAT, &est_ms, &head_ms, &over_ms,
-                  &raw, &written, &smoothed, &polls, &reads, &limited, &resets, &ts_ok,
-                  &fpos, &nano, &ts_age, &ts_adv) == 15);
-    assert(est_ms == -21 && limited == 14 && resets == 0 && raw == 5760);
-    assert(over_ms == 2 * 40 + 15 * 15 && polls == 2 + 15);
-    if (reuse) {
-        // Seven samples saw the head stand still, the last of them 15 ms ago.
-        assert(reads == 2 + 7 && head_ms == -210);
-    } else {
-        assert(reads == 2 + 15 && head_ms == -225);
-    }
-    teardown(&f);
-}
-
-// One monitor poll, after a pass of the worker's or without one; returns how
-// often the monitor asked the track for its head. The monitor cannot leave
-// its wait without monitor_lock, so no poll comes between the worker's pass
-// and the one counted.
-static int monitor_poll_head_queries(struct fixture *f, bool worker_pass)
-{
-    mp_mutex_lock(&f->p.monitor_lock);
-    if (worker_pass)
-        poll_clock(f);
-    mp_mutex_lock(&gate);
-    const int before = head_queries;
-    const int target = underrun_queries + 1;
-    mp_mutex_unlock(&gate);
-    mp_cond_signal(&f->p.monitor_wakeup);
-    mp_mutex_unlock(&f->p.monitor_lock);
-    wait_counter(&underrun_queries, target);
-    return head_query_count() - before;
-}
-
-// In steady playback the worker reads the head several times per monitor
-// poll. The monitor takes the worker's latest read as its sample and asks
-// the track itself only when the worker has read nothing since the previous
-// poll -- held in a write, which is when the monitor's verdict is wanted.
-static void check_monitor_takes_the_workers_head(void)
-{
-    struct fixture f;
-    setup(&f, true, 5, true);
-    atomic_store(&f.p.play_requested, true); // the core wants audio; no write in flight
-    assert(!pthread_create(&f.p.monitor, NULL, monitor_thread, &f.ao));
-    f.p.monitor_created = true;
-
-    assert(monitor_poll_head_queries(&f, false) == 1);
-    assert(monitor_poll_head_queries(&f, true) == 0);
-    assert(monitor_poll_head_queries(&f, false) == 1);
-
-    mp_mutex_lock(&f.p.monitor_lock);
-    f.p.cfg_head_reuse = false;
-    mp_mutex_unlock(&f.p.monitor_lock);
-    assert(monitor_poll_head_queries(&f, true) == 1);
-
-    atomic_store(&f.p.play_requested, false);
-    teardown(&f);
-    puts("PASS: the monitor samples the head the worker read, and the track when "
-         "the worker read none");
 }
 
 // A recreated track arms the same anchors: its first read cannot trip the
@@ -3609,6 +3280,22 @@ static void check_pause_requalifies_the_timestamp(void)
     puts("PASS: a pause requalifies the timestamp instead of extrapolating it across the pause");
 }
 
+// 10000 frames written and three 40 ms polls of a head that plays them, so
+// the passthrough smoother has a window to carry.
+static void run_passthrough_clock(struct fixture *f)
+{
+    mp_mutex_lock(&f->p.lock);
+    f->p.written_frames = 10000;
+    mp_mutex_unlock(&f->p.lock);
+    for (int n = 1; n <= 3; n++) {
+        atomic_fetch_add(&now_ns, MP_TIME_MS_TO_NS(40));
+        mp_mutex_lock(&gate);
+        tracks[0].head = 1920 * n;
+        mp_mutex_unlock(&gate);
+        expect_delay_played(f, 10000, 1920 * n);
+    }
+}
+
 // The passthrough clock is the smoothed head. A pause stands the head still
 // while the clock runs on; carried across it, the smoothing window would read
 // the pause as a jump and report the buffer drained. The pause restarts the
@@ -3741,55 +3428,6 @@ static void check_pause_outlasts_the_stall_timeout(void)
     puts("PASS: a pause longer than the stall timeout trips no recovery after the resume");
 }
 
-// One AO open and close on a thread at niceness `before`: whether the open
-// raised the caller to the audio priority, and that the close then put the
-// thread the open ran on - not its own caller - back to `before`.
-static void open_and_close_at(int format, bool raw, bool option, int before,
-                              bool refused, bool raised)
-{
-    static struct priv p;
-    memset(&p, 0, sizeof(p));
-    struct ao ao = {.priv = &p};
-    p.format = format;
-    p.raw_passthrough = raw;
-    p.cfg_audio_priority = option;
-    nice_now = before;
-    nice_who = -1;
-    nice_sets = 0;
-    nice_refused = refused;
-
-    AudioTrack_raisePriority(&ao);
-    assert(nice_sets == (raised ? 1 : 0));
-    assert(nice_now == (raised ? THREAD_PRIORITY_AUDIO : before));
-    assert(!raised || nice_who == 0);
-
-    nice_refused = false;
-    AudioTrack_restorePriority(&p);
-    AudioTrack_restorePriority(&p); // closing twice puts it back once
-    assert(nice_sets == (raised ? 2 : 0));
-    assert(nice_now == before);
-    assert(!raised || nice_who == NICE_TID);
-}
-
-// The thread that opens a passthrough track runs at the audio priority for
-// as long as the track is open, raw or on the IEC 61937 carrier. A PCM
-// track's opener keeps its own niceness, as does one the option turns off,
-// one the system refuses and one that already runs at or above the audio
-// priority.
-static void check_passthrough_opens_at_audio_priority(void)
-{
-    open_and_close_at(7, true, true, -10, false, true);
-    open_and_close_at(AudioFormat.ENCODING_IEC61937, false, true, 0, false, true);
-    open_and_close_at(1, false, true, -10, false, false);
-    open_and_close_at(AudioFormat.ENCODING_PCM_FLOAT, false, true, -10, false, false);
-    open_and_close_at(7, true, false, -10, false, false);
-    open_and_close_at(7, true, true, -10, true, false);
-    open_and_close_at(7, true, true, THREAD_PRIORITY_AUDIO, false, false);
-    open_and_close_at(7, true, true, -19, false, false);
-    puts("PASS: a passthrough track's opening thread runs at the audio priority "
-         "until the track closes, and is put back by its thread id");
-}
-
 int main(void)
 {
     // Fail a regression that holds the reset lock, rather than hang CI. The
@@ -3840,19 +3478,8 @@ int main(void)
     check_pcm_late_write_after_flush();
     check_pcm_stale_timestamp_after_flush();
     check_pcm_healthy_counters_after_flush();
-    check_pcm_timestamp_trailing_head_after_flush();
-    check_pcm_pre_flush_timestamp_ignored();
     check_iec_delayed_reset_smoothing();
     check_iec_playhead_step_line();
-    check_passthrough_head_is_read_once_per_sample(false);
-    check_passthrough_head_is_read_once_per_sample(true);
-    check_passthrough_head_is_read_until_sampled();
-    check_pcm_head_is_read_on_every_pass();
-    check_playhead_step_between_samples(true);
-    check_playhead_step_between_samples(false);
-    puts("PASS: a head that stops between two reads logs its step on the same "
-         "pass, counting the reads");
-    check_monitor_takes_the_workers_head();
     check_recreate_anchors_fresh_track();
     check_pause_keeps_the_rest(1, true, 1);
     check_pause_keeps_the_rest(1, false, 1);
@@ -3869,7 +3496,6 @@ int main(void)
     check_resume_wait_is_bounded();
     check_pcm_resume_does_not_wait();
     check_pause_outlasts_the_stall_timeout();
-    check_passthrough_opens_at_audio_priority();
     check_truehd_stall_demotes(); // last: the demotion is process-wide
     return 0;
 }

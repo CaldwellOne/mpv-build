@@ -101,26 +101,17 @@ jobs:
       - name: Test AVFoundation subtitle wait policy
         run: ./scripts/test_avf_osd_ahead.sh
 
-      - name: Test AVFoundation OSD canvas damage
-        run: ./scripts/test_avf_osd_damage.sh
+      - name: Test AVFoundation OSD canvas dirty set
+        run: ./scripts/test_avf_osd_dirty_set.sh
 
       - name: Test AVFoundation OSD blend kernel
         run: ./scripts/test_avf_osd_blend.sh
-
-      - name: Test AVFoundation overlay colour
-        run: ./scripts/test_avf_osd_color.sh
 
       - name: Test AVFoundation Dolby Vision profile 5 RPU selection
         run: ./scripts/test_avf_dovi_profile5_rpu.sh
 
       - name: Test AVFoundation host-mode clock rules
         run: ./scripts/test_avf_host_present.sh
-
-      - name: Test AVFoundation media-time stamp rule
-        run: ./scripts/test_avf_media_stamp.sh
-
-      - name: Test AVFoundation queue lead
-        run: ./scripts/test_avf_queue_lead.sh
 
       - name: Test AVFoundation user shader output size
         run: ./scripts/test_avf_shader_target.sh
@@ -194,17 +185,8 @@ jobs:
       - name: Test the packets a refresh seek reads back
         run: bash ./scripts/test_demux_refresh.sh
 
-      - name: Test what demux_mkv reads behind the clusters, and when
-        run: bash ./scripts/test_demux_mkv_defer_tags.sh
-
-      - name: Test the bytes demuxer-cache-state reports during a low level seek
-        run: bash ./scripts/test_demux_raw_input_bytes.sh
-
       - name: Test FFmpeg log lines reaching the instance that logged them
         run: bash ./scripts/test_av_log_routing.sh
-
-      - name: Test the pixel ids of libass bitmaps
-        run: bash ./scripts/test_ass_pixel_ids.sh
 
       - name: Test the codec profile the demuxers publish at load
         run: bash ./scripts/test_demux_codec_profile.sh
@@ -217,9 +199,6 @@ jobs:
 
       - name: Test TCP hostname lookup by address family
         run: bash ./scripts/test_tcp_family_lookup.sh
-
-      - name: Test HTTP connection reuse across seeks
-        run: bash ./scripts/test_http_persistent.sh
 
       # The mpv-android AAR's JNI glue (platforms/android/lib/src/main/cpp)
       # against fakes, compiled with the patched mpv and FFmpeg headers.

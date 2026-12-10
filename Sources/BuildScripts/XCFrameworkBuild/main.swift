@@ -600,6 +600,8 @@ private class BuildFFMPEG: BaseBuild {
         "--disable-filters",
         "--enable-filter=crop",
         "--enable-filter=acompressor",
+        // MojoPlex: Plex-style dialogue boost (speechnorm) and loudness evening (dynaudnorm).
+        "--enable-filter=speechnorm", "--enable-filter=dynaudnorm",
         "--enable-filter=aeval",
         "--enable-filter=aformat", "--enable-filter=amix", "--enable-filter=anull",
         "--enable-filter=aresample",
